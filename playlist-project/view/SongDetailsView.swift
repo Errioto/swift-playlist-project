@@ -8,37 +8,52 @@
 import SwiftUI
 
 struct SongDetailsView: View {
-    @Binding var song : Song
-    @State private var durationText: String = ""
-    
-    var body: some View {
-        Form {
-            Section {
-                TextField("Title", text: $song.title)
+    @Binding var song: Song
+        
+        @State private var minutes: Int = 0
+        @State private var seconds: Int = 0
+        
+        var body: some View {
+            Form {
+                Section(header: Text("Title")) {
+                    TextField("Title", text: $song.title)
+                }
+                
+                Section(header: Text("Artist")) {
+                    TextField("Artist", text: $song.artist)
+                }
+                
+                Section(header: Text("Duration")) {
+                    HStack {
+                        Picker("Minutes", selection: $minutes) {
+                            ForEach(0..<60) { Text("\($0)").tag($0) }
+                        }
+                        .pickerStyle(.wheel)
+                        .frame(maxWidth: .infinity)
+                        
+                        Text("min     :    ")
+                        
+                        Picker("Seconds", selection: $seconds) {
+                            ForEach(0..<60) { Text("\($0)").tag($0) }
+                        }
+                        .pickerStyle(.wheel)
+                        .frame(maxWidth: .infinity)
+                        
+                        Text(" sec")
+                    }
+                    .onChange(of: minutes) { _ in updateDuration() }
+                    .onChange(of: seconds) { _ in updateDuration() }
+                }
             }
-            
-            Section {
-                TextField("Artist", text: $song.artist)
-            }
-            
-            Section {
-                TextField("Duration", text: $durationText)
+            .onAppear {
+                minutes = song.duration / 60
+                seconds = song.duration % 60
             }
         }
-        .navigationTitle("Song Details")
-        .onAppear {
-                durationText = formatDuration(song.duration)
-            }
-        .onChange(of: durationText) { newValue in
-                    // Met à jour le modèle si l'utilisateur change la durée
-                    let components = newValue.split(separator: ":").map { Int($0) ?? 0 }
-                    if components.count == 2 {
-                        song.duration = components[0] * 60 + components[1]
-                    }
-                }
-   
         
-    }
+        private func updateDuration() {
+            song.duration = minutes * 60 + seconds
+        }
 }
 
 #Preview {

@@ -44,7 +44,9 @@ struct SongListView: View {
             .padding()
             
             List($songRepository.songs) { $song in
-                SongView(song: $song)
+                NavigationLink(destination: SongDetailsView(song: $song)) {
+                    SongView(song: $song)
+                }
                     .listRowSeparator(.hidden)
             }
             .listStyle(PlainListStyle())

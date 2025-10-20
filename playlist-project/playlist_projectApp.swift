@@ -11,7 +11,10 @@ import SwiftUI
 struct playlist_projectApp: App {
     var body: some Scene {
         WindowGroup {
-            SongListView()
+            NavigationStack {
+                SongListView()
+            }
+            
         }
     }
 }
