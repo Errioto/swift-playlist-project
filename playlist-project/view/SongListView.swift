@@ -1,97 +1,127 @@
-//
-//  SongListView.swift
-//  playlist-project
-//
-//  Created by Eliot BERTHOMIER on 20/10/2025.
-//
-
 import SwiftUI
 
 struct SongListView: View {
     
     @StateObject var songRepository = Injector.songRepository
     
-    @State private var sortTitle = false
-    @State private var sortArtist = false
-    @State private var sortDuration = false
-    
     @State private var titleOrder: SortOrder = .none
     @State private var artistOrder: SortOrder = .none
     @State private var durationOrder: SortOrder = .none
     
-    
     var body: some View {
-            VStack {
-                HStack {
-                    Button {
-                        titleOrder.toggle()
-                        //sortSongs()
-                    } label: {
-                        Label("Title", systemImage: systemImageForSort(titleOrder))
-                            .frame(maxWidth: .infinity)
-                            .lineLimit(1)
+        VStack {
+            HStack {
+                sortButton(
+                    label: "Title",
+                    order: $titleOrder,
+                    other1: $artistOrder,
+                    other2: $durationOrder,
+                    action: { order in
+                        sortSongs(by: \.title, order: order)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.accentColor)
-                    
-                    Button {
-                        artistOrder.toggle()
-                        //sortSongs()
-                    } label: {
-                        Label("Artist", systemImage: systemImageForSort(artistOrder))
-                            .frame(maxWidth: .infinity)
-                            .lineLimit(1)
+                )
+                
+                sortButton(
+                    label: "Artist",
+                    order: $artistOrder,
+                    other1: $titleOrder,
+                    other2: $durationOrder,
+                    action: { order in
+                        sortSongs(by: \.artist, order: order)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.accentColor)
-                    
-                    Button {
-                        durationOrder.toggle()
-                        //sortSongs()
-                    } label: {
-                        Label("Time", systemImage: systemImageForSort(durationOrder))
-                            .frame(maxWidth: .infinity)
-                            .lineLimit(1)
+                )
+                
+                sortButton(
+                    label: "Time",
+                    order: $durationOrder,
+                    other1: $titleOrder,
+                    other2: $artistOrder,
+                    action: { order in
+                        sortSongsByDuration(order: order)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.accentColor)
-                    
-                }.padding()
-                
-                
-                // $ == enveloppe
-                List($songRepository.songs) { $song in
-                    SongView(song: $song)
-                        .listRowSeparator(.hidden)
-                }
-                
+                )
             }
             .padding()
+            
+            List($songRepository.songs) { $song in
+                SongView(song: $song)
+                    .listRowSeparator(.hidden)
+            }
+            .listStyle(PlainListStyle())
         }
+        .padding()
+    }
     
+    // MARK: - Bouton réutilisable
+    private func sortButton(
+        label: String,
+        order: Binding<SortOrder>,
+        other1: Binding<SortOrder>,
+        other2: Binding<SortOrder>,
+        action: @escaping (SortOrder) -> Void //la closure peut-être appelée plus tard comme un future
+    ) -> some View {
+        Button {
+            // Réinitialise les autres tris
+            other1.wrappedValue = .none
+            other2.wrappedValue = .none
+            
+            // Change l'ordre de tri
+            order.wrappedValue.toggle()
+            action(order.wrappedValue)
+        } label: {
+            Label(label, systemImage: systemImageForSort(order.wrappedValue))
+                .frame(maxWidth: .infinity)
+                .lineLimit(1)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(tintColor(for: order.wrappedValue))
+    }
+    
+    // MARK: - Icônes
     private func systemImageForSort(_ order: SortOrder) -> String {
         switch order {
         case .none:
-            return "arrow.up.arrow.down"     // neutre
+            return "arrow.up.arrow.down"
         case .ascending:
-            return "arrow.up"                 // tri croissant
+            return "arrow.up"
         case .descending:
-            return "arrow.down"               // tri décroissant
+            return "arrow.down"
         }
     }
-
-//    private func sortSongs() {
-//        switch sortOrder {
-//        case .none:
-//            songRepository.songs.sort { $0.id < $1.id } // ou ordre par défaut
-//        case .ascending:
-//            songRepository.songs.sort { $0.title < $1.title }
-//        case .descending:
-//            songRepository.songs.sort { $0.title > $1.title }
-//        }
-//    }
+    
+    // MARK: - Couleur dynamique
+    private func tintColor(for order: SortOrder) -> Color {
+        switch order {
+        case .none:
+            return .gray.opacity(0.4)  // bouton neutre
+        case .ascending, .descending:
+            return .blue               // bouton actif
+        }
+    }
+    
+    // MARK: - Tri
+    private func sortSongs(by keyPath: KeyPath<Song, String>, order: SortOrder) {
+        switch order {
+        case .none:
+            songRepository.songs.sort { $0.id < $1.id }
+        case .ascending:
+            songRepository.songs.sort { $0[keyPath: keyPath] < $1[keyPath: keyPath] }
+        case .descending:
+            songRepository.songs.sort { $0[keyPath: keyPath] > $1[keyPath: keyPath] }
+        }
+    }
+    
+    private func sortSongsByDuration(order: SortOrder) {
+        switch order {
+        case .none:
+            songRepository.songs.sort { $0.id < $1.id }
+        case .ascending:
+            songRepository.songs.sort { $0.duration < $1.duration }
+        case .descending:
+            songRepository.songs.sort { $0.duration > $1.duration }
+        }
+    }
 }
-
 
 enum SortOrder {
     case none
@@ -109,8 +139,3 @@ enum SortOrder {
         }
     }
 }
-
-#Preview {
-    SongListView()
-}
-
