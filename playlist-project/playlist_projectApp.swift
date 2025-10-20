@@ -7,11 +7,11 @@
 
 import SwiftUI
 
-@main
+@main //Pour indiquer l'entry point
 struct playlist_projectApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SongListView()
         }
     }
 }
