@@ -11,6 +11,7 @@ struct Song : Identifiable{
     var title : String
     var artist : String
     var duration : Int
+    
 }
 
 // formatDuration formats the input duration in seconds to a min:sec format

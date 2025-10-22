@@ -14,6 +14,7 @@ struct SongDetailsView: View {
         @State private var seconds: Int = 0
         
         var body: some View {
+            
             Form {
                 Section(header: Text("Title")) {
                     TextField("Title", text: $song.title)
@@ -26,28 +27,36 @@ struct SongDetailsView: View {
                 Section(header: Text("Duration")) {
                     HStack {
                         Picker("Minutes", selection: $minutes) {
-                            ForEach(0..<60) { Text("\($0)").tag($0) }
+                            ForEach(0..<60) { Text("\($0) min").tag($0) }
                         }
                         .pickerStyle(.wheel)
                         .frame(maxWidth: .infinity)
                         
-                        Text("min     :    ")
+                        Text(":").fontWeight(.bold)
                         
                         Picker("Seconds", selection: $seconds) {
-                            ForEach(0..<60) { Text("\($0)").tag($0) }
+                            ForEach(0..<60) { Text("\($0) sec").tag($0) }
                         }
                         .pickerStyle(.wheel)
                         .frame(maxWidth: .infinity)
                         
-                        Text(" sec")
+                        Text("")
                     }
-                    .onChange(of: minutes) { _ in updateDuration() }
-                    .onChange(of: seconds) { _ in updateDuration() }
+                    .onChange(of: minutes) {_, _ in updateDuration() }
+                    .onChange(of: seconds) {_, _ in updateDuration() }
                 }
             }
             .onAppear {
                 minutes = song.duration / 60
                 seconds = song.duration % 60
+            }
+            .navigationTitle(song.title)
+            .toolbar {
+                ToolbarItem(placement: .principal) { // j'ajoute un .toolbar pour pouvoir modifier la font du navigation title uniquement sinon c'est toute la font du form qui est modifiée
+                    Text(song.title)
+                        .font(.system(size: 14, weight: .bold))
+                        .lineLimit(1)
+                }
             }
         }
         

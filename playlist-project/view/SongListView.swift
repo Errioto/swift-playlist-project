@@ -1,15 +1,24 @@
 import SwiftUI
 
 struct SongListView: View {
-    
+
     @StateObject var songRepository = Injector.songRepository
-    
+
     @State private var titleOrder: SortOrder = .none
     @State private var artistOrder: SortOrder = .none
     @State private var durationOrder: SortOrder = .none
-    
+
+    @State var viewState = CGSize(width: 0, height: 50)
+
     var body: some View {
+        Text("Compose your playlist")
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .font(.system(size: 30, weight: .ultraLight))
+            .padding(.top, 10)
         VStack {
+
             HStack {
                 sortButton(
                     label: "Title",
@@ -20,7 +29,7 @@ struct SongListView: View {
                         sortSongs(by: \.title, order: order)
                     }
                 )
-                
+
                 sortButton(
                     label: "Artist",
                     order: $artistOrder,
@@ -30,7 +39,7 @@ struct SongListView: View {
                         sortSongs(by: \.artist, order: order)
                     }
                 )
-                
+
                 sortButton(
                     label: "Time",
                     order: $durationOrder,
@@ -42,31 +51,52 @@ struct SongListView: View {
                 )
             }
             .padding()
-            
+
             List($songRepository.songs) { $song in
                 NavigationLink(destination: SongDetailsView(song: $song)) {
                     SongView(song: $song)
                 }
-                    .listRowSeparator(.hidden)
+                //.listRowSeparator(.hidden)
             }
             .listStyle(PlainListStyle())
+
+            // Swipe to confirm button
+            NavigationStack {
+                VStack {
+                    Spacer()
+                    
+                    // Button configuration
+                    let config = SlideToConfirm.Config(
+                        idlText: "Swipe to send playlist",
+                        onSwipeText: "Keep Going !",
+                        confirmationText: "Sending...",
+                        tint: Color(.tintColor),
+                        foregroundColor: Color(.systemGray6)
+                    )
+                    
+                    SlideToConfirm(config: config) {
+                        print("Swiped")
+                    }
+                }
+            }
+
         }
         .padding()
     }
-    
+
     // MARK: - Bouton réutilisable
     private func sortButton(
         label: String,
         order: Binding<SortOrder>,
         other1: Binding<SortOrder>,
         other2: Binding<SortOrder>,
-        action: @escaping (SortOrder) -> Void //la closure peut-être appelée plus tard comme un future
+        action: @escaping (SortOrder) -> Void  //la closure peut-être appelée plus tard comme un future
     ) -> some View {
         Button {
             // Réinitialise les autres tris
             other1.wrappedValue = .none
             other2.wrappedValue = .none
-            
+
             // Change l'ordre de tri
             order.wrappedValue.toggle()
             action(order.wrappedValue)
@@ -78,7 +108,7 @@ struct SongListView: View {
         .buttonStyle(.borderedProminent)
         .tint(tintColor(for: order.wrappedValue))
     }
-    
+
     // MARK: - Icônes
     private func systemImageForSort(_ order: SortOrder) -> String {
         switch order {
@@ -90,29 +120,34 @@ struct SongListView: View {
             return "arrow.down"
         }
     }
-    
+
     // MARK: - Couleur dynamique
     private func tintColor(for order: SortOrder) -> Color {
         switch order {
         case .none:
             return .gray.opacity(0.4)  // bouton neutre
         case .ascending, .descending:
-            return .blue               // bouton actif
+            return .blue  // bouton actif
         }
     }
-    
+
     // MARK: - Tri
-    private func sortSongs(by keyPath: KeyPath<Song, String>, order: SortOrder) {
+    private func sortSongs(by keyPath: KeyPath<Song, String>, order: SortOrder)
+    {
         switch order {
         case .none:
             songRepository.songs.sort { $0.id < $1.id }
         case .ascending:
-            songRepository.songs.sort { $0[keyPath: keyPath] < $1[keyPath: keyPath] }
+            songRepository.songs.sort {
+                $0[keyPath: keyPath] < $1[keyPath: keyPath]
+            }
         case .descending:
-            songRepository.songs.sort { $0[keyPath: keyPath] > $1[keyPath: keyPath] }
+            songRepository.songs.sort {
+                $0[keyPath: keyPath] > $1[keyPath: keyPath]
+            }
         }
     }
-    
+
     private func sortSongsByDuration(order: SortOrder) {
         switch order {
         case .none:
@@ -129,7 +164,7 @@ enum SortOrder {
     case none
     case ascending
     case descending
-    
+
     mutating func toggle() {
         switch self {
         case .none:
