@@ -24,6 +24,28 @@ struct SongDetailsView: View {
                     TextField("Artist", text: $song.artist)
                 }
                 
+                Section(header: Text("Album")) {
+                    HStack {
+                        // Dans l'idéal avoir un attribut $song.image
+                        Image("AFD")
+                            .resizable()
+                            .frame(width: 100, height: 100)
+                            .background(Color(.systemGray6))
+                            .mask(RoundedRectangle(cornerRadius: 15))
+                        
+                        HStack {
+                            TextField("Album", text: $song.album)
+                                
+                        }
+                        .frame(
+                            maxWidth: .infinity,
+                            alignment: .trailing
+                        )
+                        
+                    }
+                    
+                }
+                
                 Section(header: Text("Duration")) {
                     HStack {
                         Picker("Minutes", selection: $minutes) {
@@ -45,6 +67,7 @@ struct SongDetailsView: View {
                     .onChange(of: minutes) {_, _ in updateDuration() }
                     .onChange(of: seconds) {_, _ in updateDuration() }
                 }
+                
             }
             .onAppear {
                 minutes = song.duration / 60
@@ -66,5 +89,14 @@ struct SongDetailsView: View {
 }
 
 #Preview {
-    SongDetailsView(song: .constant(Song(title: "Love Is a long Road", artist: "Tom Petty", duration: 247)))
+    SongDetailsView(
+        song: .constant(
+            Song(
+                title: "Dreams",
+                artist: "Fleetwood Mac",
+                album: "Rumours",
+                duration: 257
+            ),
+        )
+    )
 }

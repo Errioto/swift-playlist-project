@@ -10,6 +10,7 @@ struct Song : Identifiable{
     let id = UUID()
     var title : String
     var artist : String
+    var album : String
     var duration : Int
     var selected : Bool = false
     

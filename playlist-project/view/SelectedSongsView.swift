@@ -32,13 +32,13 @@ struct SelectedSongsView: View {
                     ScrollView(showsIndicators: false) {
                         Text(playlistText)
                     }
-                    .frame(alignment: .center)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .padding()
                     .background(Color(.systemGray6))
                     .mask(RoundedRectangle(cornerRadius: 15))
                     
-                    Spacer(minLength: 30)
-                }
+                   
+                }.padding()
             }
         }
         .navigationTitle("Back To Selection").frame(alignment: .leading)
@@ -46,11 +46,12 @@ struct SelectedSongsView: View {
         VStack(alignment: .leading, spacing: 16.0) {
             Image("note")
                 .resizable()
-                .frame(width: 200, height: 200)
+                .frame(maxWidth: 100, maxHeight: 100)
                 .padding()
-        }.background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 24.0))
-            .shadow(radius: 8)
+        }
+            .background(Color(.systemGray6))
+            .mask(RoundedRectangle(cornerRadius: 15))
+            .padding()
         
         Spacer(minLength: 30)
         
@@ -83,9 +84,24 @@ extension Song {
 #Preview {
     
     let mockSongs = [
-            Song(title: "Let It Be", artist: "The Beatles", duration: 243, selected: true),
-            Song(title: "Bohemian Rhapsody", artist: "Queen", duration: 354, selected: true),
-            Song(title: "Imagine", artist: "John Lennon", duration: 187, selected: true)
+        Song(
+            title: "Dreams",
+            artist: "Fleetwood Mac",
+            album: "Rumours",
+            duration: 257
+        ),
+        Song(
+            title: "Dreams",
+            artist: "Fleetwood Mac",
+            album: "Rumours",
+            duration: 257
+        ),
+        Song(
+            title: "Dreams",
+            artist: "Fleetwood Mac",
+            album: "Rumours",
+            duration: 257
+        )
         ]
 
         SelectedSongsView(selectedSongs: mockSongs)
