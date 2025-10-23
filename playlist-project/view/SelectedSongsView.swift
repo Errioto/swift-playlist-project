@@ -28,27 +28,37 @@ struct SelectedSongsView: View {
                 Text("No songs selected")
                     .foregroundColor(.gray)
             } else {
-                List(selectedSongs) { song in
-                    HStack(alignment: .center) {
-                        Text(song.title)
-                            .font(.headline)
+                VStack {
+                    ScrollView(showsIndicators: false) {
+                        Text(playlistText)
                     }
-                }.listStyle(PlainListStyle())
+                    .frame(alignment: .center)
+                    .padding()
+                    .background(Color(.systemGray6))
+                    .mask(RoundedRectangle(cornerRadius: 15))
+                    
+                    Spacer(minLength: 30)
+                }
             }
         }
-        .navigationTitle("Back To Songs")
+        .navigationTitle("Back To Selection").frame(alignment: .leading)
         
-        Spacer()
+        VStack(alignment: .leading, spacing: 16.0) {
+            Image("note")
+                .resizable()
+                .frame(width: 200, height: 200)
+                .padding()
+        }.background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 24.0))
+            .shadow(radius: 8)
         
-        VStack {
-            ScrollView {
-                Text(playlistText)
-            }
-            ShareLink(item: playlistText) {
-                Label("Share Playlist", systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(.borderedProminent)
+        Spacer(minLength: 30)
+        
+        ShareLink(item: playlistText) {
+            Label("Share Playlist", systemImage: "square.and.arrow.up")
         }
+        .buttonStyle(.borderedProminent)
+        
         
         
         
