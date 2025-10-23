@@ -48,8 +48,12 @@ struct SongView: View {
             .animation(.easeInOut(duration: 0.15), value: isPressed)
             .contentShape(Rectangle())
             .onTapGesture {
-                withAnimation { isPressed.toggle() }
+                withAnimation {
+                    isPressed.toggle()
+                    song.selected.toggle()
+                }
             }
+        
 
     }
 }

@@ -3,12 +3,21 @@ import SwiftUI
 struct SongListView: View {
 
     @StateObject var songRepository = Injector.songRepository
+    
+    @State private var navigateToSelectedSongs = false
+    @State private var sliderResetToggle = false
+
 
     @State private var titleOrder: SortOrder = .none
     @State private var artistOrder: SortOrder = .none
     @State private var durationOrder: SortOrder = .none
 
     @State var viewState = CGSize(width: 0, height: 50)
+    
+    var selectedSongs: [Song] {
+        songRepository.songs.filter { $0.selected }
+    }
+
 
     var body: some View {
         Text("Compose your playlist")
@@ -60,25 +69,47 @@ struct SongListView: View {
             }
             .listStyle(PlainListStyle())
 
+
             // Swipe to confirm button
             NavigationStack {
                 VStack {
+                   
+                    
+                        
                     Spacer()
+                    if !selectedSongs.isEmpty {
+                        Text("Total duration : " + computeDuration(selectedSongs: selectedSongs))
+                    }
                     
                     // Button configuration
                     let config = SlideToConfirm.Config(
-                        idlText: "Swipe to send playlist",
+                        idlText: "Add \(selectedSongs.count) " + (selectedSongs.count == 1 ? "song" : "songs") + " to playlist",
                         onSwipeText: "Keep Going !",
                         confirmationText: "Sending...",
                         tint: Color(.tintColor),
                         foregroundColor: Color(.systemGray6)
                     )
                     
-                    SlideToConfirm(config: config) {
-                        print("Swiped")
-                    }
+                    SlideToConfirm(
+                        config: config,
+                        onSwiped: {
+                            navigateToSelectedSongs = true
+                            sliderResetToggle.toggle()
+                        },
+                        isDisabled: selectedSongs.isEmpty,
+                        resetTrigger: sliderResetToggle
+                    )
                 }
+            }.navigationDestination(isPresented: $navigateToSelectedSongs) {
+                SelectedSongsView(selectedSongs: selectedSongs)
+                    .onDisappear {
+                        if sliderResetToggle == false {
+                            sliderResetToggle = true
+                        }
+                        print(selectedSongs)
+                    }
             }
+
 
         }
         .padding()
@@ -158,6 +189,16 @@ struct SongListView: View {
             songRepository.songs.sort { $0.duration > $1.duration }
         }
     }
+    
+    private func computeDuration(selectedSongs: [Song]) -> String {
+        // Calcule le total en secondes
+        let totalSeconds = selectedSongs.reduce(0) { $0 + $1.duration }
+        
+        // Retourne une chaîne formatée : "MM:SS"
+        return formatDuration(totalSeconds)
+    }
+
+
 }
 
 enum SortOrder {

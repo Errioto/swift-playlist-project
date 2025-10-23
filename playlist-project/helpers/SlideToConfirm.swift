@@ -10,6 +10,9 @@ struct SlideToConfirm: View {
 
     var config: Config
     var onSwiped: () -> Void
+    var isDisabled: Bool = false
+    var resetTrigger: Bool = false
+
     // View Properties
     @State private var animateText: Bool = false
     @State private var offsetX: CGFloat = 0
@@ -21,7 +24,8 @@ struct SlideToConfirm: View {
             let size = geometry.size
             let knobSize = size.height
             let maxLimit = size.width - knobSize
-            let progress: CGFloat = isCompleted ? 1 : (offsetX / maxLimit)
+            let progress: CGFloat =
+                (maxLimit > 0) ? (isCompleted ? 1 : (offsetX / maxLimit)) : 0
 
             ZStack(alignment: .leading) {
                 Capsule().fill(
@@ -44,21 +48,60 @@ struct SlideToConfirm: View {
                     KnobView(size, progress: progress, maxLimit: maxLimit)
                         .zIndex(1)
                     ShimmerTextView(size, progress: progress)
-
                 }
             }
 
-        }.frame(height: isCompleted ? 50 : config.height)
-            .containerRelativeFrame(.horizontal) { value, _ in
-                let ratio: CGFloat = isCompleted ? 0.5 : 0.8
-                return value * ratio
-            }.frame(maxWidth: 300)
-            // Disable Interaction when swipped
-            .allowsHitTesting(!isCompleted)
+        }
+        .frame(height: isCompleted ? 50 : config.height)
+        .containerRelativeFrame(.horizontal) { value, _ in
+            let ratio: CGFloat = isCompleted ? 0.5 : 0.8
+            return value * ratio
+        }
+        .frame(maxWidth: 300)
+        // disable interaction when swiped OR explicitly disabled
+        .allowsHitTesting(!isCompleted && !isDisabled)
+        .opacity(isDisabled ? 0.5 : 1.0)
+        // Lifecycle control for the shimmer animation (single source of truth)
+        .onChange(of: isDisabled) { _, newValue in
+            if newValue {
+                stopShimmer()
+            } else {
+                // only start if not completed already
+                if !isCompleted { startShimmer() }
+            }
+        }
+        .onChange(of: isCompleted) { _, newValue in
+            if newValue {
+                stopShimmer()
+            } else {
+                if !isDisabled { startShimmer() }
+            }
+        }
+        .onAppear {
+            // démarrer le shimmer seulement si activé et non complété
+            if !isDisabled && !isCompleted {
+                startShimmer()
+            } else {
+                animateText = false
+            }
+        }
+        .onChange(of: resetTrigger) { _, newValue in
+            if newValue {
+                withAnimation(.smooth) {
+                    isCompleted = false
+                    offsetX = 0
+                    animateText = false
+                }
+                // relance le shimmer si actif
+                if !isDisabled {
+                    startShimmer()
+                }
+            }
+        }
 
     }
 
-    // Knob view
+    // MARK: - Knob view
     func KnobView(_ size: CGSize, progress: CGFloat, maxLimit: CGFloat)
         -> some View
     {
@@ -82,19 +125,19 @@ struct SlideToConfirm: View {
             .gesture(
                 DragGesture()
                     .onChanged({ value in
+                        guard !isDisabled && !isCompleted else { return }
                         offsetX = min(max(value.translation.width, 0), maxLimit)
-                    }).onEnded({ value in
-                        if offsetX == maxLimit {
+                    }).onEnded({ _ in
+                        guard !isDisabled && !isCompleted else { return }
+                        if offsetX >= maxLimit {
+                            // action complète
                             onSwiped()
-                            // Stoper l'effet shimmer
-                            animateText = false
-
-                            withAnimation(.smooth) {
+                            stopShimmer()
+                            withAnimation(.easeInOut) {
                                 isCompleted = true
                             }
-
                         } else {
-                            withAnimation(.smooth) {
+                            withAnimation(.easeInOut) {
                                 offsetX = 0
                             }
                         }
@@ -102,43 +145,47 @@ struct SlideToConfirm: View {
             )
     }
 
-    // Shimmer Text View
+    // MARK: - Shimmer Text View (ne contient plus de .task)
     func ShimmerTextView(_ size: CGSize, progress: CGFloat) -> some View {
         Text(isCompleted ? config.confirmationText : config.idlText)
             .foregroundStyle(.gray.opacity(0.6))
             .overlay {
-                // Shimmer effect
+                // Shimmer effect layer uses animateText boolean controlled par start/stop
                 Rectangle()
                     .frame(height: 15)
                     .rotationEffect(.init(degrees: 90))
                     .visualEffect { [animateText] content, proxy in
-                        content
-                            .offset(x: -proxy.size.width / 1.8)
-                            .offset(x: animateText ? proxy.size.width * 1.2 : 0)
-                    }.mask(alignment: .leading) {
+                        content.offset(x: -proxy.size.width / 1.8).offset(
+                            x: animateText ? proxy.size.width * 1.2 : 0
+                        )
+                    }
+                    .mask(alignment: .leading) {
                         Text(config.idlText)
                     }
                     .blendMode(.softLight)
             }
             .fontWeight(.semibold)
             .frame(maxWidth: .infinity)
-            // Pour le centrer
             .padding(.trailing, size.height / 2)
             .mask {
                 Rectangle()
                     .scale(x: 1 - progress, anchor: .trailing)
             }
             .frame(height: size.height)
-            .task {
-                withAnimation(
-                    .linear(duration: 2.5).repeatForever(autoreverses: false)
-                ) {
-                    animateText = true
-                }
-            }
     }
 
-    // OnSwipe / confirmation text
+    // MARK: - start / stop shimmer centralisé
+    private func startShimmer() {
+        withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false))
+        { animateText = true }
+    }
+
+    private func stopShimmer() {
+        print("coucou1")
+        animateText = false
+    }
+
+    // MARK: - Leading text
     func LeadingTextView(_ size: CGSize, progress: CGFloat) -> some View {
         ZStack {
             Text(config.onSwipeText)
@@ -152,11 +199,9 @@ struct SlideToConfirm: View {
         .fontWeight(.semibold)
         .foregroundStyle(config.foregroundColor)
         .frame(maxWidth: .infinity)
-        // Pour le centrer
         .padding(.trailing, (size.height * (isCompleted ? 0.6 : 1)) / 2)
         .mask {
             Rectangle().scale(x: progress, anchor: .leading)
-
         }
     }
 
@@ -167,7 +212,6 @@ struct SlideToConfirm: View {
         var tint: Color
         var foregroundColor: Color
         var height: CGFloat = 70
-
     }
 }
 

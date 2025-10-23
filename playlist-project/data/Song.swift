@@ -11,6 +11,7 @@ struct Song : Identifiable{
     var title : String
     var artist : String
     var duration : Int
+    var selected : Bool = false
     
 }
 
