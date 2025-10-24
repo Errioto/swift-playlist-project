@@ -7,7 +7,6 @@ struct SongListView: View {
     @State private var navigateToSelectedSongs = false
     @State private var sliderResetToggle = false
 
-
     @State private var titleOrder: SortOrder = .none
     @State private var artistOrder: SortOrder = .none
     @State private var durationOrder: SortOrder = .none
@@ -17,6 +16,71 @@ struct SongListView: View {
     var selectedSongs: [Song] {
         songRepository.songs.filter { $0.selected }
     }
+    
+    private var sortedSongs: [Binding<Song>] {
+        
+        if titleOrder == .ascending {
+            return $songRepository.songs.sorted { $song1, $song2 in
+                song1.title < song2.title
+                /*
+                    .localizedCaseInsensitiveCompare(
+                        song2.title
+                    ) == .orderedAscending
+                 */
+            }
+        }
+        /*
+        if titleOrder == .descending {
+            return songRepository.songs.sorted {
+                $0.title
+                    .localizedCaseInsensitiveCompare(
+                        $1.title
+                    ) == .orderedDescending
+            }
+        }
+        
+        if artistOrder == .ascending {
+            return songRepository.songs.sorted {
+                $0.artist
+                    .localizedCaseInsensitiveCompare(
+                        $1.artist
+                    ) == .orderedAscending
+            }
+        }
+        if artistOrder == .descending {
+            return songRepository.songs.sorted {
+                $0.artist
+                    .localizedCaseInsensitiveCompare(
+                        $1.artist
+                    ) == .orderedDescending
+            }
+        }
+        
+        if durationOrder == .ascending {
+            return songRepository.songs.sorted { $0.duration < $1.duration}
+        }
+        
+        if durationOrder == .ascending {
+            return songRepository.songs.sorted { $0.duration > $1.duration}
+        }
+         */
+        return $songRepository.songs.map { $song in
+            $song
+        }
+    }
+    
+//    var selectedSongs: [Binding<Song>] {
+//        $songRepository.songs.sorted { $song1, $song2 in
+//            if titleOrder == .ascending {
+//                return song1.title < song2.title
+//            }
+//            
+//            
+//            return song1.id < song2.id
+//            
+//            
+//        }
+//    }
 
 
     var body: some View {
@@ -34,11 +98,11 @@ struct SongListView: View {
                     order: $titleOrder,
                     other1: $artistOrder,
                     other2: $durationOrder,
-                    action: { order in
-                        sortSongs(by: \.title, order: order)
+                    action: { _ in
+                        titleOrder.toggle()
                     }
                 )
-
+/*
                 sortButton(
                     label: "Artist",
                     order: $artistOrder,
@@ -58,10 +122,11 @@ struct SongListView: View {
                         sortSongsByDuration(order: order)
                     }
                 )
+ */
             }
             .padding()
 
-            List($songRepository.songs) { $song in
+            List(sortedSongs) { $song in
                 NavigationLink(destination: SongDetailsView(song: $song)) {
                     SongView(song: $song)
                 }
@@ -130,6 +195,7 @@ struct SongListView: View {
 
             // Change l'ordre de tri
             order.wrappedValue.toggle()
+            print("test")
             action(order.wrappedValue)
         } label: {
             Label(label, systemImage: systemImageForSort(order.wrappedValue))
@@ -163,32 +229,32 @@ struct SongListView: View {
     }
 
     // MARK: - Tri
-    private func sortSongs(by keyPath: KeyPath<Song, String>, order: SortOrder)
-    {
-        switch order {
-        case .none:
-            songRepository.songs.sort { $0.id < $1.id }
-        case .ascending:
-            songRepository.songs.sort {
-                $0[keyPath: keyPath] < $1[keyPath: keyPath]
-            }
-        case .descending:
-            songRepository.songs.sort {
-                $0[keyPath: keyPath] > $1[keyPath: keyPath]
-            }
-        }
-    }
-
-    private func sortSongsByDuration(order: SortOrder) {
-        switch order {
-        case .none:
-            songRepository.songs.sort { $0.id < $1.id }
-        case .ascending:
-            songRepository.songs.sort { $0.duration < $1.duration }
-        case .descending:
-            songRepository.songs.sort { $0.duration > $1.duration }
-        }
-    }
+//    private func sortSongs(by keyPath: KeyPath<Song, String>, order: SortOrder)
+//    {
+//        switch order {
+//        case .none:
+//            songRepository.songs.sort { $0.id < $1.id }
+//        case .ascending:
+//            songRepository.songs.sort {
+//                $0[keyPath: keyPath] < $1[keyPath: keyPath]
+//            }
+//        case .descending:
+//            songRepository.songs.sort {
+//                $0[keyPath: keyPath] > $1[keyPath: keyPath]
+//            }
+//        }
+//    }
+//
+//    private func sortSongsByDuration(order: SortOrder) {
+//        switch order {
+//        case .none:
+//            songRepository.songs.sort { $0.id < $1.id }
+//        case .ascending:
+//            songRepository.songs.sort { $0.duration < $1.duration }
+//        case .descending:
+//            songRepository.songs.sort { $0.duration > $1.duration }
+//        }
+//    }
     
     private func computeDuration(selectedSongs: [Song]) -> String {
         // Calcule le total en secondes

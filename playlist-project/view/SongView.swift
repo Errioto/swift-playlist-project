@@ -13,7 +13,6 @@ struct SongView: View {
 
     //let onTap: () -> Void
 
-    @State private var isPressed = false
 
     var body: some View {
         HStack {
@@ -52,15 +51,14 @@ struct SongView: View {
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isPressed ? Color(.systemGray6) : Color(.white))
+                    .fill(song.selected ? Color(.systemGray6) : Color(.white))
             )
             //.opacity(isPressed ? 0.8 : 1.0)
             //.scaleEffect(isPressed ? 0.95 : 1.0)
-            .animation(.easeInOut(duration: 0.15), value: isPressed)
+            .animation(.easeInOut(duration: 0.15), value: song.selected)
             .contentShape(Rectangle())
             .onTapGesture {
                 withAnimation {
-                    isPressed.toggle()
                     song.selected.toggle()
                 }
             }

@@ -104,5 +104,5 @@ extension Song {
         )
         ]
 
-        SelectedSongsView(selectedSongs: mockSongs)
+    SelectedSongsView(selectedSongs: mockSongs)
 }
